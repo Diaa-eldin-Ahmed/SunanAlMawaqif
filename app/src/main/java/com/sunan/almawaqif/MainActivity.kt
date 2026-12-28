@@ -258,83 +258,42 @@ fun SunanAppRoot(
           )
         },
         bottomBar = {
-          Box(
-            modifier = Modifier
-              .fillMaxWidth()
-              .navigationBarsPadding()
-              .padding(horizontal = 20.dp, vertical = 10.dp),
-            contentAlignment = Alignment.Center,
-          ) {
-            androidx.compose.material3.Surface(
-              shape = CircleShape,
-              color = MaterialTheme.colorScheme.surface,
-              border = BorderStroke(
-                1.dp,
-                MaterialTheme.colorScheme.outlineVariant,
-              ),
-              tonalElevation = 4.dp,
-              shadowElevation = 6.dp,
+          Column {
+            androidx.compose.material3.HorizontalDivider(
+              color = MaterialTheme.colorScheme.outlineVariant,
+            )
+            NavigationBar(
+              containerColor = MaterialTheme.colorScheme.surface,
+              tonalElevation = 0.dp,
             ) {
-              Row(
-                modifier = Modifier
-                  .fillMaxWidth()
-                  .padding(horizontal = 6.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically,
-              ) {
-                AppDestination.entries.forEach { destination ->
-                  val selected = uiState.selectedDestination == destination
-                  val icon = when (destination) {
-                    AppDestination.SITUATIONS ->
-                      if (selected) Icons.AutoMirrored.Rounded.MenuBook else Icons.AutoMirrored.Outlined.MenuBook
-                    AppDestination.FORGOTTEN_SUNAN ->
-                      Icons.Rounded.AutoAwesome
-                    AppDestination.FAVORITES ->
-                      if (selected) Icons.Rounded.Favorite else Icons.Outlined.FavoriteBorder
-                  }
-                  val shortLabel = when (destination) {
-                    AppDestination.SITUATIONS -> "المواقف"
-                    AppDestination.FORGOTTEN_SUNAN -> "السنن"
-                    AppDestination.FAVORITES -> "المفضلة"
-                  }
-                  androidx.compose.material3.Surface(
-                    onClick = { viewModel.selectDestination(destination) },
-                    shape = androidx.compose.foundation.shape.CircleShape,
-                    color = if (selected) {
-                      MaterialTheme.colorScheme.primaryContainer
-                    } else {
-                      androidx.compose.ui.graphics.Color.Transparent
-                    },
-                    modifier = Modifier.weight(1f),
-                  ) {
-                    Row(
-                      modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
-                      horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
-                      verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                      Icon(
-                        imageVector = icon,
-                        contentDescription = destination.labelAr,
-                        tint = if (selected) {
-                          MaterialTheme.colorScheme.onPrimaryContainer
-                        } else {
-                          MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                        modifier = Modifier.size(20.dp),
-                      )
-                      Text(
-                        text = shortLabel,
-                        style = MaterialTheme.typography.labelLarge,
-                        color = if (selected) {
-                          MaterialTheme.colorScheme.onPrimaryContainer
-                        } else {
-                          MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                        maxLines = 1,
-                      )
-                    }
-                  }
+              AppDestination.entries.forEach { destination ->
+                val selected = uiState.selectedDestination == destination
+                val icon = when (destination) {
+                  AppDestination.SITUATIONS ->
+                    if (selected) Icons.AutoMirrored.Rounded.MenuBook else Icons.AutoMirrored.Outlined.MenuBook
+                  AppDestination.FORGOTTEN_SUNAN ->
+                    Icons.Rounded.AutoAwesome
+                  AppDestination.FAVORITES ->
+                    if (selected) Icons.Rounded.Favorite else Icons.Outlined.FavoriteBorder
                 }
+                NavigationBarItem(
+                  selected = selected,
+                  onClick = { viewModel.selectDestination(destination) },
+                  icon = { Icon(imageVector = icon, contentDescription = null) },
+                  label = {
+                    Text(
+                      text = destination.labelAr,
+                      style = MaterialTheme.typography.labelMedium,
+                    )
+                  },
+                  colors = NavigationBarItemDefaults.colors(
+                    selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    selectedTextColor = MaterialTheme.colorScheme.primary,
+                    indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                  ),
+                )
               }
             }
           }
