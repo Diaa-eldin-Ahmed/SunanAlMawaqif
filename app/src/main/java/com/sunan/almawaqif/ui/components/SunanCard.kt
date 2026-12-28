@@ -63,8 +63,8 @@ fun SunanCard(
     tonalElevation = 1.dp,
   ) {
     Column(
-      modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp),
-      verticalArrangement = Arrangement.spacedBy(12.dp),
+      modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+      verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
       // Header row: Category pill + Title
       Row(
@@ -74,17 +74,23 @@ fun SunanCard(
       ) {
         Column(
           modifier = Modifier.weight(1f),
-          verticalArrangement = Arrangement.spacedBy(4.dp),
+          verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-          Text(
-            text = item.category.labelAr,
-            style = MaterialTheme.typography.labelMedium,
-            color = if (item.type == ItemType.FORGOTTEN_SUNNAH) {
-              MaterialTheme.colorScheme.secondary
-            } else {
-              MaterialTheme.colorScheme.primary
-            },
-          )
+          Surface(
+            shape = RoundedCornerShape(50),
+            color = MaterialTheme.colorScheme.surfaceVariant,
+          ) {
+            Text(
+              text = item.category.labelAr,
+              style = MaterialTheme.typography.labelMedium,
+              color = if (item.type == ItemType.FORGOTTEN_SUNNAH) {
+                MaterialTheme.colorScheme.secondary
+              } else {
+                MaterialTheme.colorScheme.primary
+              },
+              modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
+            )
+          }
           Text(
             text = item.title,
             style = MaterialTheme.typography.titleMedium,

@@ -225,10 +225,14 @@ fun SunanAppRoot(
           )
         },
         bottomBar = {
-          NavigationBar(
-            containerColor = MaterialTheme.colorScheme.surface,
-            tonalElevation = 2.dp,
-          ) {
+          Column {
+            androidx.compose.material3.HorizontalDivider(
+              color = MaterialTheme.colorScheme.outlineVariant,
+            )
+            NavigationBar(
+              containerColor = MaterialTheme.colorScheme.surface,
+              tonalElevation = 0.dp,
+            ) {
             AppDestination.entries.forEach { destination ->
               val selected = uiState.selectedDestination == destination
               val icon = when (destination) {
@@ -258,6 +262,7 @@ fun SunanAppRoot(
                 ),
               )
             }
+          }
           }
         },
       ) { innerPadding ->

@@ -245,8 +245,8 @@ private fun DailySunnahHighlightCard(
   Surface(
     modifier = Modifier.fillMaxWidth(),
     shape = RoundedCornerShape(20.dp),
-    color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f),
-    border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.35f)),
+    color = MaterialTheme.colorScheme.surfaceContainer,
+    border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.45f)),
   ) {
     Column(
       modifier = Modifier.padding(16.dp),
@@ -270,17 +270,17 @@ private fun DailySunnahHighlightCard(
           Text(
             text = "سنة مهجورة لليوم",
             style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSecondaryContainer,
+            color = MaterialTheme.colorScheme.secondary,
           )
         }
         Surface(
           shape = RoundedCornerShape(50),
-          color = MaterialTheme.colorScheme.surface.copy(alpha = 0.7f),
+          color = MaterialTheme.colorScheme.surfaceVariant,
         ) {
           Text(
             text = item.source.book,
             style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSecondaryContainer,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
           )
         }
@@ -289,13 +289,13 @@ private fun DailySunnahHighlightCard(
       Text(
         text = item.title,
         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-        color = MaterialTheme.colorScheme.onSecondaryContainer,
+        color = MaterialTheme.colorScheme.onSurface,
       )
 
       Text(
         text = item.modernRevivalNote.ifBlank { item.sunnahAction },
         style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.9f),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
 
       Row(
@@ -303,11 +303,23 @@ private fun DailySunnahHighlightCard(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
       ) {
-        if (isRevivedToday) {
-          FilledTonalButton(
-            onClick = onToggleRevived,
-            modifier = Modifier.weight(1f).height(48.dp),
-          ) {
+        FilledTonalButton(
+          onClick = onToggleRevived,
+          modifier = Modifier.weight(1f).height(48.dp),
+          colors = androidx.compose.material3.ButtonDefaults.filledTonalButtonColors(
+            containerColor = if (isRevivedToday) {
+              MaterialTheme.colorScheme.primary
+            } else {
+              MaterialTheme.colorScheme.primaryContainer
+            },
+            contentColor = if (isRevivedToday) {
+              MaterialTheme.colorScheme.onPrimary
+            } else {
+              MaterialTheme.colorScheme.onPrimaryContainer
+            },
+          ),
+        ) {
+          if (isRevivedToday) {
             Icon(
               imageVector = Icons.Rounded.CheckCircle,
               contentDescription = null,
@@ -315,12 +327,7 @@ private fun DailySunnahHighlightCard(
             )
             Spacer(modifier = Modifier.width(6.dp))
             Text("أحييتها اليوم — بارك الله فيك")
-          }
-        } else {
-          FilledTonalButton(
-            onClick = onToggleRevived,
-            modifier = Modifier.weight(1f).height(48.dp),
-          ) {
+          } else {
             Text("أحييتها اليوم")
           }
         }
@@ -330,9 +337,9 @@ private fun DailySunnahHighlightCard(
           modifier = Modifier.size(48.dp),
         ) {
           Icon(
-            imageVector = androidx.compose.material.icons.Icons.Outlined.Share,
+            imageVector = Icons.Outlined.Share,
             contentDescription = "مشاركة سنة اليوم",
-            tint = MaterialTheme.colorScheme.onSecondaryContainer,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
           )
         }
       }

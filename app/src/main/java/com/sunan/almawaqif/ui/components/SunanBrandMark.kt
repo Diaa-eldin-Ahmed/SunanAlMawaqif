@@ -19,9 +19,9 @@ fun SunanBrandMark(
   modifier: Modifier = Modifier,
   size: Dp = 32.dp,
 ) {
-  val emerald = MaterialTheme.colorScheme.primary
-  val gold = MaterialTheme.colorScheme.secondary
-  val cream = MaterialTheme.colorScheme.surface
+  val emerald = Color(0xFF166546)
+  val gold = Color(0xFFE2B96F)
+  val cream = Color(0xFFFAF7F2)
 
   Canvas(modifier = modifier.size(size)) {
     val w = this.size.width
