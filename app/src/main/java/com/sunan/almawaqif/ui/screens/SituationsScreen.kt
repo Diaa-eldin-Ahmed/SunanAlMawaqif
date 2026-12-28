@@ -332,15 +332,23 @@ private fun DailySunnahHighlightCard(
           }
         }
 
-        IconButton(
-          onClick = onShare,
-          modifier = Modifier.size(48.dp),
-        ) {
-          Icon(
-            imageVector = Icons.Outlined.Share,
-            contentDescription = "مشاركة سنة اليوم",
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-          )
+        androidx.compose.foundation.layout.Box {
+          Surface(
+            shape = androidx.compose.foundation.shape.CircleShape,
+            color = MaterialTheme.colorScheme.surfaceVariant,
+          ) {
+            IconButton(
+              onClick = onShare,
+              modifier = Modifier.size(48.dp),
+            ) {
+              Icon(
+                imageVector = Icons.Outlined.Share,
+                contentDescription = "مشاركة سنة اليوم",
+                tint = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.size(19.dp),
+              )
+            }
+          }
         }
       }
     }
