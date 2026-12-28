@@ -4,8 +4,10 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color as AndroidColor
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.Crossfade
@@ -16,21 +18,22 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
+import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.FormatSize
 import androidx.compose.material.icons.outlined.LightMode
-import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.MenuBook
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -40,6 +43,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -68,7 +72,22 @@ class MainActivity : ComponentActivity() {
     enableEdgeToEdge()
     setContent {
       CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-        SunanAppRoot()
+        SunanAppRoot(
+          onUpdateSystemBars = { isDark ->
+            enableEdgeToEdge(
+              statusBarStyle = if (isDark) {
+                SystemBarStyle.dark(AndroidColor.TRANSPARENT)
+              } else {
+                SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
+              },
+              navigationBarStyle = if (isDark) {
+                SystemBarStyle.dark(AndroidColor.TRANSPARENT)
+              } else {
+                SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
+              },
+            )
+          },
+        )
       }
     }
   }
@@ -76,10 +95,18 @@ class MainActivity : ComponentActivity() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SunanAppRoot(viewModel: SunanViewModel = viewModel()) {
+fun SunanAppRoot(
+  onUpdateSystemBars: (Boolean) -> Unit = {},
+  viewModel: SunanViewModel = viewModel(),
+) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
   val systemDark = isSystemInDarkTheme()
   val isDarkTheme = uiState.darkThemeOverride ?: systemDark
+
+  DisposableEffect(isDarkTheme) {
+    onUpdateSystemBars(isDarkTheme)
+    onDispose {}
+  }
   val context = LocalContext.current
   val snackbarHostState = remember { SnackbarHostState() }
   val scope = rememberCoroutineScope()
@@ -149,6 +176,7 @@ fun SunanAppRoot(viewModel: SunanViewModel = viewModel()) {
             colors = TopAppBarDefaults.topAppBarColors(
               containerColor = MaterialTheme.colorScheme.background,
               titleContentColor = MaterialTheme.colorScheme.onBackground,
+              actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
             ),
             title = {
               Row(
@@ -199,12 +227,13 @@ fun SunanAppRoot(viewModel: SunanViewModel = viewModel()) {
         bottomBar = {
           NavigationBar(
             containerColor = MaterialTheme.colorScheme.surface,
+            tonalElevation = 2.dp,
           ) {
             AppDestination.entries.forEach { destination ->
               val selected = uiState.selectedDestination == destination
               val icon = when (destination) {
                 AppDestination.SITUATIONS ->
-                  if (selected) Icons.Rounded.MenuBook else Icons.Outlined.MenuBook
+                  if (selected) Icons.AutoMirrored.Rounded.MenuBook else Icons.AutoMirrored.Outlined.MenuBook
                 AppDestination.FORGOTTEN_SUNAN ->
                   Icons.Rounded.AutoAwesome
                 AppDestination.FAVORITES ->
@@ -220,6 +249,13 @@ fun SunanAppRoot(viewModel: SunanViewModel = viewModel()) {
                     style = MaterialTheme.typography.labelMedium,
                   )
                 },
+                colors = NavigationBarItemDefaults.colors(
+                  selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                  selectedTextColor = MaterialTheme.colorScheme.primary,
+                  indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                  unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                  unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                ),
               )
             }
           }

@@ -102,7 +102,13 @@ fun SettingsScreen(
                 selected = uiState.fontSizeTier == tier,
                 onClick = { onSelectFontSize(tier) },
                 modifier = Modifier.weight(1f).height(44.dp),
-                label = { Text(tier.labelAr) },
+                label = {
+                  Text(
+                    text = tier.labelAr,
+                    modifier = Modifier.fillMaxWidth(),
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                  )
+                },
               )
             }
           }

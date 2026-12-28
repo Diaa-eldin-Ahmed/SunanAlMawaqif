@@ -25,6 +25,7 @@ import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.SearchOff
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material3.FilledTonalButton
@@ -82,9 +83,11 @@ fun SituationsScreen(
         modifier = Modifier.fillMaxWidth(),
         placeholder = {
           Text(
-            text = "ابحث عن موقفك (مثل: زعلان، وصلت البيت، سفر...)",
+            text = "ابحث عن موقفك (زعلان، سفر، نوم...)",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
           )
         },
         leadingIcon = {
@@ -105,10 +108,10 @@ fun SituationsScreen(
           }
         },
         singleLine = true,
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(28.dp),
         colors = OutlinedTextFieldDefaults.colors(
           focusedContainerColor = MaterialTheme.colorScheme.surface,
-          unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+          unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
           focusedBorderColor = MaterialTheme.colorScheme.primary,
           unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
         ),
@@ -270,11 +273,17 @@ private fun DailySunnahHighlightCard(
             color = MaterialTheme.colorScheme.onSecondaryContainer,
           )
         }
-        Text(
-          text = item.source.book,
-          style = MaterialTheme.typography.labelMedium,
-          color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f),
-        )
+        Surface(
+          shape = RoundedCornerShape(50),
+          color = MaterialTheme.colorScheme.surface.copy(alpha = 0.7f),
+        ) {
+          Text(
+            text = item.source.book,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSecondaryContainer,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+          )
+        }
       }
 
       Text(
@@ -308,7 +317,7 @@ private fun DailySunnahHighlightCard(
             Text("أحييتها اليوم — بارك الله فيك")
           }
         } else {
-          OutlinedButton(
+          FilledTonalButton(
             onClick = onToggleRevived,
             modifier = Modifier.weight(1f).height(48.dp),
           ) {
@@ -316,11 +325,15 @@ private fun DailySunnahHighlightCard(
           }
         }
 
-        OutlinedButton(
+        IconButton(
           onClick = onShare,
-          modifier = Modifier.height(48.dp),
+          modifier = Modifier.size(48.dp),
         ) {
-          Text("مشاركة")
+          Icon(
+            imageVector = androidx.compose.material.icons.Icons.Outlined.Share,
+            contentDescription = "مشاركة سنة اليوم",
+            tint = MaterialTheme.colorScheme.onSecondaryContainer,
+          )
         }
       }
     }
