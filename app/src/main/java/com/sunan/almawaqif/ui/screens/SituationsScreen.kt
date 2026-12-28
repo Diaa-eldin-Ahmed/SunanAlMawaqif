@@ -75,50 +75,68 @@ fun SituationsScreen(
     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
     verticalArrangement = Arrangement.spacedBy(12.dp),
   ) {
-    // 1. Instant Search Bar
+    // 1. Sleek Pill Search Bar (no harsh focus border, crisp 20dp search icon)
     item(key = "search_bar") {
-      OutlinedTextField(
-        value = uiState.searchQuery,
-        onValueChange = onSearchQueryChange,
+      Surface(
         modifier = Modifier.fillMaxWidth(),
-        placeholder = {
-          Text(
-            text = "ابحث عن موقفك (زعلان، سفر، نوم...)",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-          )
-        },
-        leadingIcon = {
+        shape = androidx.compose.foundation.shape.CircleShape,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+      ) {
+        Row(
+          modifier = Modifier
+            .fillMaxWidth()
+            .height(50.dp)
+            .padding(horizontal = 16.dp),
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
           Icon(
             imageVector = Icons.Outlined.Search,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(20.dp),
           )
-        },
-        trailingIcon = {
+          androidx.compose.foundation.text.BasicTextField(
+            value = uiState.searchQuery,
+            onValueChange = onSearchQueryChange,
+            singleLine = true,
+            textStyle = MaterialTheme.typography.bodyMedium.copy(
+              color = MaterialTheme.colorScheme.onSurface,
+            ),
+            cursorBrush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.primary),
+            modifier = Modifier.weight(1f),
+            decorationBox = { innerTextField ->
+              if (uiState.searchQuery.isEmpty()) {
+                Text(
+                  text = "ابحث عن موقفك (زعلان، سفر، نوم...)",
+                  style = MaterialTheme.typography.bodyMedium,
+                  color = MaterialTheme.colorScheme.onSurfaceVariant,
+                  maxLines = 1,
+                  overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                )
+              }
+              innerTextField()
+            },
+          )
           if (uiState.searchQuery.isNotEmpty()) {
-            IconButton(onClick = { onSearchQueryChange("") }) {
+            IconButton(
+              onClick = { onSearchQueryChange("") },
+              modifier = Modifier.size(36.dp),
+            ) {
               Icon(
                 imageVector = Icons.Outlined.Close,
                 contentDescription = "مسح البحث",
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(18.dp),
               )
             }
           }
-        },
-        singleLine = true,
-        shape = RoundedCornerShape(28.dp),
-        colors = OutlinedTextFieldDefaults.colors(
-          focusedContainerColor = MaterialTheme.colorScheme.surface,
-          unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-          focusedBorderColor = MaterialTheme.colorScheme.primary,
-          unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
-        ),
-      )
+        }
+      }
     }
 
-    // 2. Situational Quick Filter Chips
+    // 2. Borderless Full-Pill Situational Quick Filters
     if (uiState.searchQuery.isBlank()) {
       item(key = "category_chips") {
         LazyRow(
@@ -130,7 +148,9 @@ fun SituationsScreen(
             FilterChip(
               selected = selected,
               onClick = { onSelectCategory(category) },
-              modifier = Modifier.height(44.dp),
+              modifier = Modifier.height(42.dp),
+              shape = androidx.compose.foundation.shape.CircleShape,
+              border = null,
               label = {
                 Text(
                   text = category.labelAr,
@@ -147,6 +167,9 @@ fun SituationsScreen(
                 }
               },
               colors = FilterChipDefaults.filterChipColors(
+                containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                labelColor = MaterialTheme.colorScheme.onSurface,
+                iconColor = MaterialTheme.colorScheme.primary,
                 selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
                 selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
                 selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
