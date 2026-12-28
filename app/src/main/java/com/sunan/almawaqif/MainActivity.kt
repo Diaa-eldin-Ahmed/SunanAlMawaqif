@@ -81,11 +81,7 @@ class MainActivity : ComponentActivity() {
         SunanAppRoot(
           onUpdateSystemBars = { isDark ->
             enableEdgeToEdge(
-              statusBarStyle = if (isDark) {
-                SystemBarStyle.dark(AndroidColor.TRANSPARENT)
-              } else {
-                SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
-              },
+              statusBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT),
               navigationBarStyle = if (isDark) {
                 SystemBarStyle.dark(AndroidColor.TRANSPARENT)
               } else {
@@ -173,6 +169,12 @@ fun SunanAppRoot(
         },
       )
     } else {
+      val headerBg = if (isDarkTheme) MaterialTheme.colorScheme.background else MaterialTheme.colorScheme.primary
+      val headerFg = if (isDarkTheme) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onPrimary
+      val headerSubFg = if (isDarkTheme) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.8f)
+      val capsuleBg = if (isDarkTheme) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.14f)
+      val capsuleBorder = if (isDarkTheme) MaterialTheme.colorScheme.outlineVariant else MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.25f)
+
       Scaffold(
         modifier = Modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
@@ -180,8 +182,8 @@ fun SunanAppRoot(
         topBar = {
           TopAppBar(
             colors = TopAppBarDefaults.topAppBarColors(
-              containerColor = MaterialTheme.colorScheme.background,
-              titleContentColor = MaterialTheme.colorScheme.onBackground,
+              containerColor = headerBg,
+              titleContentColor = headerFg,
             ),
             title = {
               Row(
@@ -193,23 +195,21 @@ fun SunanAppRoot(
                   Text(
                     text = "سنن المواقف",
                     style = MaterialTheme.typography.titleLarge,
+                    color = headerFg,
                   )
                   Text(
                     text = "أذكار المواقف والسنن المهجورة",
                     style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = headerSubFg,
                   )
                 }
               }
             },
             actions = {
               androidx.compose.material3.Surface(
-                shape = androidx.compose.foundation.shape.CircleShape,
-                color = MaterialTheme.colorScheme.surfaceContainer,
-                border = androidx.compose.foundation.BorderStroke(
-                  1.dp,
-                  MaterialTheme.colorScheme.outlineVariant,
-                ),
+                shape = CircleShape,
+                color = capsuleBg,
+                border = BorderStroke(1.dp, capsuleBorder),
                 modifier = Modifier.padding(end = 8.dp),
               ) {
                 Row(
@@ -226,7 +226,7 @@ fun SunanAppRoot(
                     Icon(
                       imageVector = Icons.Outlined.FormatSize,
                       contentDescription = "تغيير حجم الخط",
-                      tint = MaterialTheme.colorScheme.onSurface,
+                      tint = headerFg,
                       modifier = Modifier.size(20.dp),
                     )
                   }
@@ -237,7 +237,7 @@ fun SunanAppRoot(
                     Icon(
                       imageVector = if (isDarkTheme) Icons.Outlined.LightMode else Icons.Outlined.DarkMode,
                       contentDescription = "تبديل الوضع الليلي",
-                      tint = MaterialTheme.colorScheme.secondary,
+                      tint = if (isDarkTheme) MaterialTheme.colorScheme.secondary else headerFg,
                       modifier = Modifier.size(20.dp),
                     )
                   }
@@ -248,7 +248,7 @@ fun SunanAppRoot(
                     Icon(
                       imageVector = Icons.Outlined.Settings,
                       contentDescription = "الإعدادات المتقدمة",
-                      tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                      tint = headerFg,
                       modifier = Modifier.size(20.dp),
                     )
                   }
