@@ -1,7 +1,9 @@
 package com.sunan.almawaqif.ui.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -25,7 +27,6 @@ import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -60,39 +61,45 @@ fun SunanCard(
 ) {
   Surface(
     modifier = modifier.fillMaxWidth(),
-    shape = RoundedCornerShape(20.dp),
+    shape = RoundedCornerShape(22.dp),
     color = MaterialTheme.colorScheme.surface,
     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
   ) {
-    Column(
-      modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-      verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-      // 1. Top Row: Category + Title on the right, Favorite (and Delete) on the left
+    Column(modifier = Modifier.fillMaxWidth()) {
+      // 1. Metadata Top Row: Verified Source + Category + Favorite Heart
       Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+          .fillMaxWidth()
+          .padding(start = 16.dp, end = 12.dp, top = 12.dp, bottom = 4.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.Top,
+        verticalAlignment = Alignment.CenterVertically,
       ) {
-        Column(
+        Row(
           modifier = Modifier
             .weight(1f)
             .padding(end = 8.dp),
-          verticalArrangement = Arrangement.spacedBy(3.dp),
+          horizontalArrangement = Arrangement.spacedBy(6.dp),
+          verticalAlignment = Alignment.CenterVertically,
         ) {
-          Text(
-            text = item.category.labelAr,
-            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-            color = if (item.type == ItemType.FORGOTTEN_SUNNAH) {
-              MaterialTheme.colorScheme.secondary
-            } else {
-              MaterialTheme.colorScheme.primary
-            },
+          Icon(
+            imageVector = Icons.Rounded.Verified,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(15.dp),
           )
+          val shortGrade = item.source.grade.substringBefore(" (").trim()
+          val shortBook = item.source.book.substringBefore(" (").trim()
+          val sourceLabel = buildString {
+            append(shortBook)
+            if (item.source.number.isNotBlank()) append(" ${item.source.number}")
+            if (shortGrade.isNotBlank()) append(" • $shortGrade")
+          }
           Text(
-            text = item.title,
-            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-            color = MaterialTheme.colorScheme.onSurface,
+            text = sourceLabel,
+            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+            color = MaterialTheme.colorScheme.primary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
           )
         }
 
@@ -103,12 +110,13 @@ fun SunanCard(
           if (item.isCustom && onDeleteCustom != null) {
             IconButton(
               onClick = onDeleteCustom,
-              modifier = Modifier.size(44.dp),
+              modifier = Modifier.size(36.dp),
             ) {
               Icon(
                 imageVector = Icons.Outlined.DeleteOutline,
                 contentDescription = "حذف الذكر المضاف",
                 tint = MaterialTheme.colorScheme.error,
+                modifier = Modifier.size(18.dp),
               )
             }
           }
@@ -118,208 +126,195 @@ fun SunanCard(
           ) {
             IconButton(
               onClick = onToggleFavorite,
-              modifier = Modifier.size(44.dp),
+              modifier = Modifier.size(36.dp),
             ) {
               Icon(
                 imageVector = if (isFavorite) Icons.Rounded.Favorite else Icons.Outlined.FavoriteBorder,
                 contentDescription = if (isFavorite) "إزالة من المفضلة" else "إضافة إلى المفضلة",
                 tint = if (isFavorite) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier.size(18.dp),
               )
             }
           }
         }
       }
 
-      // 2. Hero Dhikr Container
-      Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+      // 2. Title + Category Tag
+      Row(
+        modifier = Modifier
+          .fillMaxWidth()
+          .padding(horizontal = 16.dp)
+          .padding(bottom = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        Text(
+          text = item.title,
+          style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+          color = MaterialTheme.colorScheme.onSurface,
+          modifier = Modifier.weight(1f),
+        )
+        Text(
+          text = item.category.labelAr,
+          style = MaterialTheme.typography.labelMedium,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+      }
+
+      // 3. Borderless Full-Width Soft Tinted Dhikr Band (No nested bordered box!)
+      Box(
+        modifier = Modifier
+          .fillMaxWidth()
+          .background(MaterialTheme.colorScheme.surfaceContainerLow)
+          .padding(horizontal = 16.dp, vertical = 14.dp),
       ) {
         Text(
           text = item.dhikrText,
           style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
           color = MaterialTheme.colorScheme.onSurface,
-          modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
         )
       }
 
-      // 3. Clean Practical Guidance (no nested boxes)
-      if (item.sunnahAction.isNotBlank() || item.modernRevivalNote.isNotBlank()) {
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-          if (item.sunnahAction.isNotBlank()) {
+      // 4. Practical Guidance + Counter + Actions
+      Column(
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+      ) {
+        if (item.sunnahAction.isNotBlank()) {
+          Text(
+            text = buildAnnotatedString {
+              withStyle(
+                SpanStyle(
+                  fontWeight = FontWeight.SemiBold,
+                  color = MaterialTheme.colorScheme.onSurface,
+                ),
+              ) {
+                append("التطبيق: ")
+              }
+              withStyle(SpanStyle(color = MaterialTheme.colorScheme.onSurfaceVariant)) {
+                append(item.sunnahAction)
+              }
+            },
+            style = MaterialTheme.typography.bodyMedium,
+          )
+        }
+
+        if (item.modernRevivalNote.isNotBlank()) {
+          Row(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.Top,
+          ) {
+            Icon(
+              imageVector = Icons.Rounded.AutoAwesome,
+              contentDescription = null,
+              tint = MaterialTheme.colorScheme.secondary,
+              modifier = Modifier
+                .padding(top = 3.dp)
+                .size(15.dp),
+            )
             Text(
-              text = buildAnnotatedString {
-                withStyle(
-                  SpanStyle(
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                  ),
-                ) {
-                  append("التطبيق: ")
-                }
-                withStyle(SpanStyle(color = MaterialTheme.colorScheme.onSurfaceVariant)) {
-                  append(item.sunnahAction)
-                }
-              },
-              style = MaterialTheme.typography.bodyMedium,
+              text = item.modernRevivalNote,
+              style = MaterialTheme.typography.bodySmall,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
           }
+        }
 
-          if (item.modernRevivalNote.isNotBlank()) {
-            Row(
-              horizontalArrangement = Arrangement.spacedBy(6.dp),
-              verticalAlignment = Alignment.Top,
+        if (item.repeat > 1) {
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            FilledTonalButton(
+              onClick = onIncrementCounter,
+              modifier = Modifier
+                .weight(1f)
+                .height(42.dp),
+              shape = RoundedCornerShape(12.dp),
+              colors = ButtonDefaults.filledTonalButtonColors(
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+              ),
             ) {
-              Icon(
-                imageVector = Icons.Rounded.AutoAwesome,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.secondary,
-                modifier = Modifier
-                  .padding(top = 3.dp)
-                  .size(15.dp),
-              )
               Text(
-                text = item.modernRevivalNote,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                text = if (counterValue >= item.repeat) {
+                  "اكتمل ($counterValue / ${item.repeat})"
+                } else {
+                  "العداد: $counterValue / ${item.repeat}"
+                },
+                style = MaterialTheme.typography.labelLarge,
               )
+            }
+            if (counterValue > 0) {
+              IconButton(
+                onClick = onResetCounter,
+                modifier = Modifier.size(42.dp),
+              ) {
+                Icon(
+                  imageVector = Icons.Rounded.Refresh,
+                  contentDescription = "تصفير العداد",
+                  tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+              }
             }
           }
         }
-      }
 
-      // 4. Optional Repetition Counter (when repeat > 1)
-      if (item.repeat > 1) {
-        Row(
-          modifier = Modifier.fillMaxWidth(),
-          horizontalArrangement = Arrangement.spacedBy(8.dp),
-          verticalAlignment = Alignment.CenterVertically,
-        ) {
+        if (onToggleRevived != null && item.type == ItemType.FORGOTTEN_SUNNAH) {
           FilledTonalButton(
-            onClick = onIncrementCounter,
+            onClick = onToggleRevived,
             modifier = Modifier
-              .weight(1f)
+              .fillMaxWidth()
               .height(44.dp),
+            shape = RoundedCornerShape(12.dp),
             colors = ButtonDefaults.filledTonalButtonColors(
-              containerColor = MaterialTheme.colorScheme.primaryContainer,
-              contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+              containerColor = if (isRevivedToday) {
+                MaterialTheme.colorScheme.primary
+              } else {
+                MaterialTheme.colorScheme.primaryContainer
+              },
+              contentColor = if (isRevivedToday) {
+                MaterialTheme.colorScheme.onPrimary
+              } else {
+                MaterialTheme.colorScheme.onPrimaryContainer
+              },
             ),
           ) {
-            Text(
-              text = if (counterValue >= item.repeat) {
-                "اكتمل ($counterValue / ${item.repeat})"
-              } else {
-                "العداد: $counterValue / ${item.repeat}"
-              },
-              style = MaterialTheme.typography.labelLarge,
-            )
-          }
-          if (counterValue > 0) {
-            IconButton(
-              onClick = onResetCounter,
-              modifier = Modifier.size(44.dp),
-            ) {
+            if (isRevivedToday) {
               Icon(
-                imageVector = Icons.Rounded.Refresh,
-                contentDescription = "تصفير العداد",
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                imageVector = Icons.Rounded.CheckCircle,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+              )
+              Spacer(modifier = Modifier.width(6.dp))
+              Text(
+                text = "أحييتها اليوم — بارك الله فيك",
+                style = MaterialTheme.typography.labelLarge,
+              )
+            } else {
+              Text(
+                text = "أحييتها اليوم",
+                style = MaterialTheme.typography.labelLarge,
               )
             }
           }
         }
-      }
 
-      // 5. Optional Gentle "Revived Today" button for Forgotten Sunan
-      if (onToggleRevived != null && item.type == ItemType.FORGOTTEN_SUNNAH) {
-        FilledTonalButton(
-          onClick = onToggleRevived,
-          modifier = Modifier
-            .fillMaxWidth()
-            .height(44.dp),
-          colors = ButtonDefaults.filledTonalButtonColors(
-            containerColor = if (isRevivedToday) {
-              MaterialTheme.colorScheme.primary
-            } else {
-              MaterialTheme.colorScheme.primaryContainer
-            },
-            contentColor = if (isRevivedToday) {
-              MaterialTheme.colorScheme.onPrimary
-            } else {
-              MaterialTheme.colorScheme.onPrimaryContainer
-            },
-          ),
-        ) {
-          if (isRevivedToday) {
-            Icon(
-              imageVector = Icons.Rounded.CheckCircle,
-              contentDescription = null,
-              modifier = Modifier.size(18.dp),
-            )
-            Spacer(modifier = Modifier.width(6.dp))
-            Text(
-              text = "أحييتها اليوم — بارك الله فيك",
-              style = MaterialTheme.typography.labelLarge,
-            )
-          } else {
-            Text(
-              text = "أحييتها اليوم",
-              style = MaterialTheme.typography.labelLarge,
-            )
-          }
-        }
-      }
-
-      // 6. Unified Footer Bar: Compact Verified Source + Copy & Share Pills
-      HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-
-      Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-      ) {
+        // Compact Action Buttons Row
         Row(
-          modifier = Modifier
-            .weight(1f)
-            .padding(end = 8.dp),
-          horizontalArrangement = Arrangement.spacedBy(5.dp),
-          verticalAlignment = Alignment.CenterVertically,
-        ) {
-          Icon(
-            imageVector = Icons.Rounded.Verified,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(16.dp),
-          )
-          val shortGrade = item.source.grade.substringBefore(" (").trim()
-          val sourceLabel = buildString {
-            append(item.source.book.substringBefore(" (").trim())
-            if (item.source.number.isNotBlank()) append(" ${item.source.number}")
-            if (shortGrade.isNotBlank()) append(" • $shortGrade")
-          }
-          Text(
-            text = sourceLabel,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.primary,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-          )
-        }
-
-        Row(
-          horizontalArrangement = Arrangement.spacedBy(6.dp),
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.End,
           verticalAlignment = Alignment.CenterVertically,
         ) {
           FilledTonalButton(
             onClick = onCopy,
-            shape = RoundedCornerShape(50),
+            shape = RoundedCornerShape(12.dp),
             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
-            modifier = Modifier.height(38.dp),
+            modifier = Modifier.height(36.dp),
             colors = ButtonDefaults.filledTonalButtonColors(
               containerColor = MaterialTheme.colorScheme.surfaceVariant,
-              contentColor = MaterialTheme.colorScheme.onSurface,
+              contentColor = MaterialTheme.colorScheme.primary,
             ),
           ) {
             Icon(
@@ -329,26 +324,31 @@ fun SunanCard(
             )
             Spacer(modifier = Modifier.width(5.dp))
             Text(
-              text = "نسخ",
-              style = MaterialTheme.typography.labelMedium,
+              text = "نسخ الذكر",
+              style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
             )
           }
-
-          Surface(
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceVariant,
+          Spacer(modifier = Modifier.width(8.dp))
+          FilledTonalButton(
+            onClick = onShare,
+            shape = RoundedCornerShape(12.dp),
+            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
+            modifier = Modifier.height(36.dp),
+            colors = ButtonDefaults.filledTonalButtonColors(
+              containerColor = MaterialTheme.colorScheme.surfaceVariant,
+              contentColor = MaterialTheme.colorScheme.onSurface,
+            ),
           ) {
-            IconButton(
-              onClick = onShare,
-              modifier = Modifier.size(38.dp),
-            ) {
-              Icon(
-                imageVector = Icons.Outlined.Share,
-                contentDescription = "مشاركة",
-                tint = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.size(17.dp),
-              )
-            }
+            Icon(
+              imageVector = Icons.Outlined.Share,
+              contentDescription = null,
+              modifier = Modifier.size(15.dp),
+            )
+            Spacer(modifier = Modifier.width(5.dp))
+            Text(
+              text = "مشاركة",
+              style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+            )
           }
         }
       }

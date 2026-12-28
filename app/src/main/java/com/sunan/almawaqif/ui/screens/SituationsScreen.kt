@@ -2,6 +2,7 @@ package com.sunan.almawaqif.ui.screens
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -13,39 +14,38 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Bedtime
-import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.DirectionsCar
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.SearchOff
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.sunan.almawaqif.model.ItemType
 import com.sunan.almawaqif.model.SituationCategory
 import com.sunan.almawaqif.model.SunanItem
 import com.sunan.almawaqif.ui.SunanUiState
@@ -70,117 +70,85 @@ fun SituationsScreen(
     uiState.selectedCategory == SituationCategory.ALL &&
     uiState.dailySunnah != null
 
+  val gridCategories = remember {
+    listOf(
+      SituationCategory.HOME,
+      SituationCategory.COMMUTE,
+      SituationCategory.EMOTIONS,
+      SituationCategory.SLEEP,
+      SituationCategory.PEOPLE,
+      SituationCategory.FORGOTTEN_SUNNAH,
+    )
+  }
+
+  val countsByCategory = remember(uiState.allItems) {
+    uiState.allItems.groupingBy { it.category }.eachCount()
+  }
+
   LazyColumn(
     modifier = modifier.fillMaxSize(),
-    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
-    verticalArrangement = Arrangement.spacedBy(12.dp),
+    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 24.dp),
+    verticalArrangement = Arrangement.spacedBy(14.dp),
   ) {
-    // 1. Sleek Pill Search Bar (no harsh focus border, crisp 20dp search icon)
-    item(key = "search_bar") {
-      Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = androidx.compose.foundation.shape.CircleShape,
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-      ) {
-        Row(
-          modifier = Modifier
-            .fillMaxWidth()
-            .height(50.dp)
-            .padding(horizontal = 16.dp),
-          verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-          Icon(
-            imageVector = Icons.Outlined.Search,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(20.dp),
-          )
-          androidx.compose.foundation.text.BasicTextField(
-            value = uiState.searchQuery,
-            onValueChange = onSearchQueryChange,
-            singleLine = true,
-            textStyle = MaterialTheme.typography.bodyMedium.copy(
-              color = MaterialTheme.colorScheme.onSurface,
-            ),
-            cursorBrush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.primary),
-            modifier = Modifier.weight(1f),
-            decorationBox = { innerTextField ->
-              if (uiState.searchQuery.isEmpty()) {
-                Text(
-                  text = "ابحث عن موقفك (زعلان، سفر، نوم...)",
-                  style = MaterialTheme.typography.bodyMedium,
-                  color = MaterialTheme.colorScheme.onSurfaceVariant,
-                  maxLines = 1,
-                  overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                )
-              }
-              innerTextField()
-            },
-          )
-          if (uiState.searchQuery.isNotEmpty()) {
-            IconButton(
-              onClick = { onSearchQueryChange("") },
-              modifier = Modifier.size(36.dp),
+    // 1. 3x2 Bento Situational Grid (All 6 categories visible at once)
+    if (uiState.searchQuery.isBlank()) {
+      item(key = "bento_categories") {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            Text(
+              text = "اختر موقفك الآن",
+              style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+              color = MaterialTheme.colorScheme.onBackground,
+            )
+            TextButton(
+              onClick = { onSelectCategory(SituationCategory.ALL) },
+              contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
             ) {
-              Icon(
-                imageVector = Icons.Outlined.Close,
-                contentDescription = "مسح البحث",
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(18.dp),
+              Text(
+                text = if (uiState.selectedCategory == SituationCategory.ALL) {
+                  "الكل (${uiState.allItems.size})"
+                } else {
+                  "عرض الكل (${uiState.allItems.size})"
+                },
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
               )
+            }
+          }
+
+          Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            gridCategories.chunked(3).forEach { rowCats ->
+              Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+              ) {
+                rowCats.forEach { category ->
+                  val selected = uiState.selectedCategory == category
+                  val count = countsByCategory[category] ?: 0
+                  SituationGridTile(
+                    category = category,
+                    count = count,
+                    selected = selected,
+                    onClick = {
+                      onSelectCategory(
+                        if (selected) SituationCategory.ALL else category,
+                      )
+                    },
+                    modifier = Modifier.weight(1f),
+                  )
+                }
+              }
             }
           }
         }
       }
     }
 
-    // 2. Borderless Full-Pill Situational Quick Filters
-    if (uiState.searchQuery.isBlank()) {
-      item(key = "category_chips") {
-        LazyRow(
-          horizontalArrangement = Arrangement.spacedBy(8.dp),
-          contentPadding = PaddingValues(vertical = 2.dp),
-        ) {
-          items(SituationCategory.entries, key = { it.id }) { category ->
-            val selected = uiState.selectedCategory == category
-            FilterChip(
-              selected = selected,
-              onClick = { onSelectCategory(category) },
-              modifier = Modifier.height(42.dp),
-              shape = androidx.compose.foundation.shape.CircleShape,
-              border = null,
-              label = {
-                Text(
-                  text = category.labelAr,
-                  style = MaterialTheme.typography.labelLarge,
-                )
-              },
-              leadingIcon = categoryIcon(category)?.let { icon ->
-                {
-                  Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                  )
-                }
-              },
-              colors = FilterChipDefaults.filterChipColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                labelColor = MaterialTheme.colorScheme.onSurface,
-                iconColor = MaterialTheme.colorScheme.primary,
-                selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
-              ),
-            )
-          }
-        }
-      }
-    }
-
-    // 3. Calm "Forgotten Sunnah of the Day" Highlight
+    // 2. Larger, Clearer Daily Forgotten Sunnah Card underneath Categories
     if (showDailyCard) {
       item(key = "daily_sunnah") {
         val daily = uiState.dailySunnah!!
@@ -194,14 +162,14 @@ fun SituationsScreen(
       }
     }
 
-    // 4. Empty State or Items List
+    // 3. Empty State or Editorial Dhikr Cards
     if (items.isEmpty()) {
       item(key = "empty_search") {
         Surface(
           modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 24.dp),
-          shape = RoundedCornerShape(20.dp),
+            .padding(top = 16.dp),
+          shape = RoundedCornerShape(22.dp),
           color = MaterialTheme.colorScheme.surface,
           border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         ) {
@@ -246,7 +214,7 @@ fun SituationsScreen(
           onToggleFavorite = { onToggleFavorite(item.id) },
           onIncrementCounter = { onIncrementCounter(item.id, item.repeat) },
           onResetCounter = { onResetCounter(item.id) },
-          onToggleRevived = if (item.type == com.sunan.almawaqif.model.ItemType.FORGOTTEN_SUNNAH) {
+          onToggleRevived = if (item.type == ItemType.FORGOTTEN_SUNNAH) {
             { onToggleRevived(item.id) }
           } else null,
           onDeleteCustom = if (item.isCustom) {
@@ -254,6 +222,59 @@ fun SituationsScreen(
           } else null,
         )
       }
+    }
+  }
+}
+
+@Composable
+private fun SituationGridTile(
+  category: SituationCategory,
+  count: Int,
+  selected: Boolean,
+  onClick: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  val icon = categoryIcon(category)
+  val bg = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface
+  val fg = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+  val subFg = if (selected) MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f) else MaterialTheme.colorScheme.onSurfaceVariant
+  val iconTint = when {
+    selected -> MaterialTheme.colorScheme.onPrimary
+    category == SituationCategory.FORGOTTEN_SUNNAH -> MaterialTheme.colorScheme.secondary
+    else -> MaterialTheme.colorScheme.primary
+  }
+
+  Surface(
+    onClick = onClick,
+    modifier = modifier,
+    shape = RoundedCornerShape(18.dp),
+    color = bg,
+    border = if (selected) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+  ) {
+    Column(
+      modifier = Modifier.padding(horizontal = 6.dp, vertical = 12.dp),
+      horizontalAlignment = Alignment.CenterHorizontally,
+      verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+      Icon(
+        imageVector = icon,
+        contentDescription = null,
+        tint = iconTint,
+        modifier = Modifier.size(22.dp),
+      )
+      Text(
+        text = category.labelAr,
+        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+        color = fg,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        textAlign = TextAlign.Center,
+      )
+      Text(
+        text = if (category == SituationCategory.FORGOTTEN_SUNNAH) "$count سنة" else "$count ذكر",
+        style = MaterialTheme.typography.labelSmall,
+        color = subFg,
+      )
     }
   }
 }
@@ -267,9 +288,9 @@ private fun DailySunnahHighlightCard(
 ) {
   Surface(
     modifier = Modifier.fillMaxWidth(),
-    shape = RoundedCornerShape(20.dp),
-    color = MaterialTheme.colorScheme.surfaceContainer,
-    border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.45f)),
+    shape = RoundedCornerShape(22.dp),
+    color = MaterialTheme.colorScheme.surface,
+    border = BorderStroke(1.2.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.65f)),
   ) {
     Column(
       modifier = Modifier.padding(16.dp),
@@ -292,18 +313,18 @@ private fun DailySunnahHighlightCard(
           )
           Text(
             text = "سنة مهجورة لليوم",
-            style = MaterialTheme.typography.labelLarge,
+            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
             color = MaterialTheme.colorScheme.secondary,
           )
         }
         Surface(
-          shape = RoundedCornerShape(50),
+          shape = CircleShape,
           color = MaterialTheme.colorScheme.surfaceVariant,
         ) {
           Text(
-            text = item.source.book,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            text = item.source.book.substringBefore(" (").trim(),
+            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+            color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
           )
         }
@@ -328,8 +349,11 @@ private fun DailySunnahHighlightCard(
       ) {
         FilledTonalButton(
           onClick = onToggleRevived,
-          modifier = Modifier.weight(1f).height(48.dp),
-          colors = androidx.compose.material3.ButtonDefaults.filledTonalButtonColors(
+          modifier = Modifier
+            .weight(1f)
+            .height(46.dp),
+          shape = RoundedCornerShape(14.dp),
+          colors = ButtonDefaults.filledTonalButtonColors(
             containerColor = if (isRevivedToday) {
               MaterialTheme.colorScheme.primary
             } else {
@@ -349,26 +373,26 @@ private fun DailySunnahHighlightCard(
               modifier = Modifier.size(18.dp),
             )
             Spacer(modifier = Modifier.width(6.dp))
-            Text("أحييتها اليوم — بارك الله فيك")
+            Text("أحييتها اليوم — بارك الله فيك", style = MaterialTheme.typography.labelLarge)
           } else {
-            Text("أحييتها اليوم")
+            Text("أحييتها اليوم", style = MaterialTheme.typography.labelLarge)
           }
         }
 
-        androidx.compose.foundation.layout.Box {
-          Surface(
-            shape = androidx.compose.foundation.shape.CircleShape,
-            color = MaterialTheme.colorScheme.surfaceVariant,
-          ) {
+        Surface(
+          shape = RoundedCornerShape(14.dp),
+          color = MaterialTheme.colorScheme.surfaceVariant,
+        ) {
+          Box(contentAlignment = Alignment.Center) {
             IconButton(
               onClick = onShare,
-              modifier = Modifier.size(48.dp),
+              modifier = Modifier.size(46.dp),
             ) {
               Icon(
                 imageVector = Icons.Outlined.Share,
                 contentDescription = "مشاركة سنة اليوم",
-                tint = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.size(19.dp),
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(20.dp),
               )
             }
           }
@@ -378,8 +402,8 @@ private fun DailySunnahHighlightCard(
   }
 }
 
-private fun categoryIcon(category: SituationCategory): ImageVector? = when (category) {
-  SituationCategory.ALL -> null
+private fun categoryIcon(category: SituationCategory): ImageVector = when (category) {
+  SituationCategory.ALL -> Icons.Rounded.AutoAwesome
   SituationCategory.HOME -> Icons.Outlined.Home
   SituationCategory.COMMUTE -> Icons.Outlined.DirectionsCar
   SituationCategory.EMOTIONS -> Icons.Outlined.FavoriteBorder
