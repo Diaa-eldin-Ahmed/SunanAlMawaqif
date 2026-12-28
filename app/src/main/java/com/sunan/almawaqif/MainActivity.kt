@@ -1,0 +1,314 @@
+package com.sunan.almawaqif
+
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.Crossfade
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.FormatSize
+import androidx.compose.material.icons.outlined.LightMode
+import androidx.compose.material.icons.outlined.MenuBook
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.MenuBook
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.sunan.almawaqif.model.SunanItem
+import com.sunan.almawaqif.ui.AppDestination
+import com.sunan.almawaqif.ui.SunanViewModel
+import com.sunan.almawaqif.ui.components.SunanBrandMark
+import com.sunan.almawaqif.ui.screens.FavoritesScreen
+import com.sunan.almawaqif.ui.screens.ForgottenSunanScreen
+import com.sunan.almawaqif.ui.screens.SettingsScreen
+import com.sunan.almawaqif.ui.screens.SituationsScreen
+import com.sunan.almawaqif.ui.theme.SunanTheme
+import kotlinx.coroutines.launch
+
+class MainActivity : ComponentActivity() {
+  override fun onCreate(savedInstanceState: Bundle?) {
+    super.onCreate(savedInstanceState)
+    enableEdgeToEdge()
+    setContent {
+      CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        SunanAppRoot()
+      }
+    }
+  }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SunanAppRoot(viewModel: SunanViewModel = viewModel()) {
+  val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+  val systemDark = isSystemInDarkTheme()
+  val isDarkTheme = uiState.darkThemeOverride ?: systemDark
+  val context = LocalContext.current
+  val snackbarHostState = remember { SnackbarHostState() }
+  val scope = rememberCoroutineScope()
+
+  fun showMessage(msg: String) {
+    scope.launch {
+      snackbarHostState.currentSnackbarData?.dismiss()
+      snackbarHostState.showSnackbar(message = msg, duration = SnackbarDuration.Short)
+    }
+  }
+
+  fun copyItem(item: SunanItem) {
+    val text = formatItemForSharing(item)
+    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+    clipboard.setPrimaryClip(ClipData.newPlainText(item.title, text))
+    showMessage("تم نسخ الذكر")
+  }
+
+  fun shareItem(item: SunanItem) {
+    val text = formatItemForSharing(item)
+    val intent = Intent(Intent.ACTION_SEND).apply {
+      type = "text/plain"
+      putExtra(Intent.EXTRA_TEXT, text)
+    }
+    context.startActivity(Intent.createChooser(intent, "مشاركة عبر"))
+  }
+
+  SunanTheme(
+    darkTheme = isDarkTheme,
+    fontSizeTier = uiState.fontSizeTier,
+  ) {
+    if (uiState.isSettingsOpen) {
+      SettingsScreen(
+        uiState = uiState,
+        isDarkTheme = isDarkTheme,
+        onBack = { viewModel.setSettingsOpen(false) },
+        onSelectFontSize = { tier ->
+          viewModel.setFontSizeTier(tier)
+          showMessage("حجم الخط: ${tier.labelAr}")
+        },
+        onToggleDarkTheme = { viewModel.toggleDarkTheme(isDarkTheme) },
+        onAddCustomItem = { title, dhikr, action, cat, src ->
+          viewModel.addCustomItem(title, dhikr, action, cat, src)
+          showMessage("تم حفظ الإضافة")
+        },
+        onExportBackup = {
+          val json = viewModel.exportBackupJson()
+          val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, json)
+          }
+          context.startActivity(Intent.createChooser(intent, "حفظ أو مشاركة النسخة الاحتياطية"))
+        },
+        onImportBackup = { json ->
+          viewModel.importBackupJson(json)
+            .onSuccess { count -> showMessage("تم استيراد البيانات ($count عنصر مخصص)") }
+            .onFailure { showMessage("تعذر قراءة ملف JSON، تأكد من صحته") }
+        },
+      )
+    } else {
+      Scaffold(
+        modifier = Modifier.fillMaxSize(),
+        containerColor = MaterialTheme.colorScheme.background,
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+        topBar = {
+          TopAppBar(
+            colors = TopAppBarDefaults.topAppBarColors(
+              containerColor = MaterialTheme.colorScheme.background,
+              titleContentColor = MaterialTheme.colorScheme.onBackground,
+            ),
+            title = {
+              Row(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+              ) {
+                SunanBrandMark(size = 34.dp)
+                Column {
+                  Text(
+                    text = "سنن المواقف",
+                    style = MaterialTheme.typography.titleLarge,
+                  )
+                  Text(
+                    text = "أذكار المواقف والسنن المهجورة",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                  )
+                }
+              }
+            },
+            actions = {
+              IconButton(
+                onClick = {
+                  val tier = viewModel.cycleFontSize()
+                  showMessage("حجم الخط: ${tier.labelAr}")
+                },
+              ) {
+                Icon(
+                  imageVector = Icons.Outlined.FormatSize,
+                  contentDescription = "تغيير حجم الخط",
+                )
+              }
+              IconButton(onClick = { viewModel.toggleDarkTheme(isDarkTheme) }) {
+                Icon(
+                  imageVector = if (isDarkTheme) Icons.Outlined.LightMode else Icons.Outlined.DarkMode,
+                  contentDescription = "تبديل الوضع الليلي",
+                )
+              }
+              IconButton(onClick = { viewModel.setSettingsOpen(true) }) {
+                Icon(
+                  imageVector = Icons.Outlined.Settings,
+                  contentDescription = "الإعدادات المتقدمة",
+                )
+              }
+            },
+          )
+        },
+        bottomBar = {
+          NavigationBar(
+            containerColor = MaterialTheme.colorScheme.surface,
+          ) {
+            AppDestination.entries.forEach { destination ->
+              val selected = uiState.selectedDestination == destination
+              val icon = when (destination) {
+                AppDestination.SITUATIONS ->
+                  if (selected) Icons.Rounded.MenuBook else Icons.Outlined.MenuBook
+                AppDestination.FORGOTTEN_SUNAN ->
+                  Icons.Rounded.AutoAwesome
+                AppDestination.FAVORITES ->
+                  if (selected) Icons.Rounded.Favorite else Icons.Outlined.FavoriteBorder
+              }
+              NavigationBarItem(
+                selected = selected,
+                onClick = { viewModel.selectDestination(destination) },
+                icon = { Icon(imageVector = icon, contentDescription = null) },
+                label = {
+                  Text(
+                    text = destination.labelAr,
+                    style = MaterialTheme.typography.labelMedium,
+                  )
+                },
+              )
+            }
+          }
+        },
+      ) { innerPadding ->
+        Crossfade(
+          targetState = uiState.selectedDestination,
+          modifier = Modifier.padding(innerPadding),
+          label = "destination_crossfade",
+        ) { dest ->
+          when (dest) {
+            AppDestination.SITUATIONS -> SituationsScreen(
+              uiState = uiState,
+              onSearchQueryChange = viewModel::updateSearchQuery,
+              onSelectCategory = viewModel::selectCategory,
+              onCopy = ::copyItem,
+              onShare = ::shareItem,
+              onToggleFavorite = { id ->
+                val added = viewModel.toggleFavorite(id)
+                showMessage(if (added) "أُضيف إلى المفضلة" else "أُزيل من المفضلة")
+              },
+              onIncrementCounter = viewModel::incrementCounter,
+              onResetCounter = viewModel::resetCounter,
+              onToggleRevived = { id ->
+                val revived = viewModel.toggleRevivedToday(id)
+                if (revived) showMessage("بارك الله فيك، تقبل الله")
+              },
+              onDeleteCustom = { id ->
+                viewModel.deleteCustomItem(id)
+                showMessage("تم الحذف")
+              },
+            )
+
+            AppDestination.FORGOTTEN_SUNAN -> ForgottenSunanScreen(
+              uiState = uiState,
+              onCopy = ::copyItem,
+              onShare = ::shareItem,
+              onToggleFavorite = { id ->
+                val added = viewModel.toggleFavorite(id)
+                showMessage(if (added) "أُضيف إلى المفضلة" else "أُزيل من المفضلة")
+              },
+              onToggleRevived = { id ->
+                val revived = viewModel.toggleRevivedToday(id)
+                if (revived) showMessage("بارك الله فيك، تقبل الله")
+              },
+              onDeleteCustom = { id ->
+                viewModel.deleteCustomItem(id)
+                showMessage("تم الحذف")
+              },
+            )
+
+            AppDestination.FAVORITES -> FavoritesScreen(
+              uiState = uiState,
+              onBrowseSituations = { viewModel.selectDestination(AppDestination.SITUATIONS) },
+              onCopy = ::copyItem,
+              onShare = ::shareItem,
+              onToggleFavorite = { id ->
+                viewModel.toggleFavorite(id)
+                showMessage("أُزيل من المفضلة")
+              },
+              onIncrementCounter = viewModel::incrementCounter,
+              onResetCounter = viewModel::resetCounter,
+              onToggleRevived = { id ->
+                val revived = viewModel.toggleRevivedToday(id)
+                if (revived) showMessage("بارك الله فيك، تقبل الله")
+              },
+              onDeleteCustom = { id ->
+                viewModel.deleteCustomItem(id)
+                showMessage("تم الحذف")
+              },
+            )
+          }
+        }
+      }
+    }
+  }
+}
+
+private fun formatItemForSharing(item: SunanItem): String = buildString {
+  append("🌿 ${item.title}\n\n")
+  append("${item.dhikrText}\n\n")
+  if (item.sunnahAction.isNotBlank()) {
+    append("📌 التطبيق العملي: ${item.sunnahAction}\n")
+  }
+  if (item.modernRevivalNote.isNotBlank()) {
+    append("✨ كيف نحييها اليوم؟ ${item.modernRevivalNote}\n")
+  }
+  append("📚 المصدر: ${item.source.book}")
+  if (item.source.number.isNotBlank()) append(" (${item.source.number})")
+  if (item.source.grade.isNotBlank()) append(" — ${item.source.grade}")
+  append("\n\n— من تطبيق سنن المواقف")
+}
